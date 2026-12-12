@@ -18,34 +18,53 @@ I'd like to create a physics visualization sim but also a game engine. Something
 	- [x] UBOs
 	- [x] Textures
 	- [x] Depth Testing [PR](https://github.com/Landwhich/gvis/commit/fa93c40fe92ec478579840a6928be03bd8d09ef5)
-- [ ] ***Polishing the Basics*** - Additional much needed features (MSAA, Mipmaps, and more to add) <a href="#progress.polishingthebasics">Under construction...</a>
-	- [ ] Mipmaps
-	- [ ] MSAA
 - [ ] ***Resources*** - Land on some architecture to abstract model and resource loading <a href="#progress.resources">Under construction...</a>
 	- [x] Simple Model Loads
 	- [x] Set up CMake [PR](https://github.com/Landwhich/gvis/pull/3)
-	- [ ] Resource and Shader Segmentation in Render Construction
+	- [x] Resource and Shader Segmentation in Render Construction [PR](https://github.com/Landwhich/gvis/commit/1df1bdb749f639ddd9aea870ef2342ddd1ab54c6)
 		- [x] Segmented Device
-		- [ ] Swapchain
-		- [ ] Descriptor Classes
-			- [ ] Extend UBOs
-		- [ ] Pipelines
+		- [x] Context Classing
+		- [x] Swapchain Classing
+		- [x] Descriptor Classing
+		- [x] Pipelines
 			- [x] Shader Modules [PR](https://github.com/Landwhich/gvis/pull/10)
-		- [ ] Smart Resource Generics and Layout
+			- [x] Basic Pipeline Types
+			- [x] Decouple Matrices using Push and Descriptors [PR](https://github.com/Landwhich/gvis/commit/1df1bdb749f639ddd9aea870ef2342ddd1ab54c6)
+		- [x] Smart Resource Generics and Layout
 			- [x] Resource Generics and Management
 			- [x] Textures
 			- [x] Mesh Objects 
+	- [x] Simple ECS [PR](https://github.com/Landwhich/gvis/commit/1df1bdb749f639ddd9aea870ef2342ddd1ab54c6)
+		- [x] Simple Entity Registry and Component System
+		- [x] transform and mesh components
 	- [ ] Public Model Loader API
+		- [ ] Decoupled Mesh, Mesh Component, and Model Construction Types
+		- [ ] Smart Model and Vertex Loading
+			- [ ] Smart Filetype Deduction
 - [ ] ***Eyeballs*** - Camera system using extended UBOs <a href="#progress.eyeballs">Under construction...</a>
-	- [ ] Camera controls via platform input [PR](https://github.com/Landwhich/gvis/pull/12)
-	- [ ] Separation of camera transforms from models in Pipeline
+	- [x] Camera controls via platform input [PR](https://github.com/Landwhich/gvis/pull/12)
+	- [x] Separation of camera transforms from models in Pipeline
+	- [ ] Smooth Movement Control, Ergonomics, and LERP
+		- [ ] LERP Math
+		- [ ] Better Time Resource
+		- [ ] Simple Hotkeys
+- [ ] ***Polishing the Basics*** - Additional much needed features (MSAA, Mipmaps, and more to add) <a href="#progress.polishingthebasics">Under construction...</a>
+	- [ ] Mipmaps
+	- [ ] MSAA
+	- [ ] Additional Shaders and Effects
+	- [ ] Text
+		- [ ] Seperate Text Pipeline
+		- [ ] Text Rendering algo
+		- [ ] 
 - [ ] ***Hello World II***  - Improvements on fundamental architecture, like dynamic pipeline for compute shaders)
 	- [ ] Separate Compute Shader Pipeline 
 	- [ ] Improved Pipelining "Hot swap"
+		- [ ] Lazy Construction for Different Shaders and Layouts
+		- [ ] Extend Dynamic Rendering Customization
 - [ ] ***Resources II*** - More resources and improvements to management system
 	- [ ] PBR Materials
 	- [ ] RenderGraph
-		- [ ] Resource "Hot swap" with watchdogs
+		- [ ] Resource "Hot swap" using Watchdogs
 - [ ] ***Make it Pretty*** - Minimal Application complete with object rendering and GUI for runtime customization (GLFW + IMGUI)
 - [ ] ***Debug-ability*** - Proper internal debugging and profiling tooling
 - [ ] ***Hello World III***  - Final steps to a cohesive and extensible core system and architecture (render graphing and improved resource management)
@@ -60,7 +79,6 @@ I'd like to create a physics visualization sim but also a game engine. Something
 - [ ] ***Camera System***
 	- [ ] Culling 
 	- [ ] Input Capture
-	- [ ] Passing Input to View Matrix
 - [ ] ***Game Architecture***
 	- [ ] Object Instancing
 	- [ ] Component-Based System
@@ -72,7 +90,7 @@ I'd like to create a physics visualization sim but also a game engine. Something
 ## Hello World
 <tag id="progress.helloworld"></tag>As outlined in the goals section, this portion of development consists of designing a robust and semi-efficient [[Graphics Pipeline]]. The core of this design stage started with the basics, following a very basic Vulkan pipeline layout just to get the part where we can render a Triangle via VBOs.
 
-After setting up VBOs and IBOs, having simplistic UBOs for easy vector transforms was a logical step next. There I learnt a little about memory mapping, GPU descriptors and alignment (using `alignas(x)` and `#define GLM_FORCE_DEFAULT_ALIGNED_GENTYPES`)
+After setting up VBOs and IBOs, having simplistic UBOs for easy vector transforms was a logical next step. There I learnt a little about memory mapping, GPU descriptors and alignment (using `alignas(x)` and `#define GLM_FORCE_DEFAULT_ALIGNED_GENTYPES`)
 
 Simple texturing is done by directly copying pixels from a buffer to a texture and using pipeline barriers to mediate synchronization of devices during transitions and r/w ops. Faster I hear -> https://developer.nvidia.com/vulkan-memory-management. Texels can be read directly from shader code, but this is uncommon due to the typical desire to filtering textures beforehand. I liked these images that displayed the need for filtering from vulkan and how the `vkSampler` objects worked, so I've included them in this section. They cover both cases of I) not enough texels for a given set of fragments and II) excess texels for a given set of fragments (especially in repeated sampling)
  
@@ -82,8 +100,6 @@ Simple texturing is done by directly copying pixels from a buffer to a texture a
 *\[1] - Additional transformation work done by sampler*
 
 Finished this Section up with some simple depth buffering and 3D vertex descriptions
-## Polishing the Basics
-<tag id="progress.polishingthebasics"></tag>
 ## Resources
 <tag id="progress.resources"></tag>After having a model loaded using everything I'd put together up to that point, I thought it poignant to have simpler model loads, especially if this is to actually be an API capable of hosting a game engine.
 
@@ -98,9 +114,97 @@ This is all about reducing friction in resource acquisition and utility as well 
 
 Kind of just copied the architecture vulkan spec demos. It seems pretty wasteful as far as I can tell, but it may be necessary due to how smart pointers will clean up resources "in-flight" on the gpu. I'll revisit this in the future. 
 #### Textures
-Device management is the biggest pain I've found so far. It's difficult to maintain a `std::unique_ptr` when every vulkan function call needs to query for properties before drawing to an image. Best fix I'd found at this point was daisy-chaining an airtight device struct to query different differences. Pretty gross, but it worked. Returning an image for things like textures seemed nice until I realized each texture object would need to load from a weak pointer every time. Running with dependency injection, though I hope to revisit this. Learned about a service locator which just looks like globals with sprinkles and a bow on top.
+Device management is the biggest pain I've found so far. It's difficult to maintain a `std::unique_ptr` when every vulkan function call needs to query for properties before drawing to an image. Best fix I'd found at this point was daisy-chaining an airtight device struct to query different differences. Pretty gross, but it worked for Returning an image for things like textures seemed nice until I realized each texture object would need to load from a weak pointer every time. Running with dependency injection, though I hope to revisit this. Learned about a service locator which just looks like globals with sprinkles and a bow on top. <-(this has since been reverted back to a simple `unique_ptr` for simplicity and enforcing each factory or render owning class requires a `const VulkanDevice&` for instantiation)
 #### Models 
-Implementation copies the exact format as textures, as will the following resources for maximum convenience. Dependency injection allows temporary ownership of vulkan objects for interaction between vulkan processes, while maximizing encapsulation. Model resources at this point are dependant on obj file formats. Later down the line, the engine will have support for Gltf and possibly a custom file format and parser...
+Implementation copies the exact format as textures, as will the following resources for maximum convenience. Dependency injection allows temporary ownership of vulkan objects for interaction between vulkan processes, while maximizing encapsulation. Model resources at this point are dependant on obj file formats. Later down the line, the engine will have support for GLTF and possibly a custom file format and parser...
+
+### Smarter Objects
+Heavy resources need be handled by Vulkan for memory mapping and transfers. Objects on the other hand are generally storing resources references and state data. In most given scenes, resources will likely be few, while objects many, they should thus be as fast as possible, in terms of store, add, access, and update.  
+#### ECS System
+Each entity (object) is a lightweight ID holding class, the registry owns the components and handles smart updates. The registry is a SoA (Struct of Arrays), not an AoS (Array of Structs). This means components are stored contiguously, which allows for vast time optimizations in terms of both SIMD processing and memory access. 
+
+*We first load our resource via resource manager...*
+```cpp
+auto cow_mesh = resourceManager->LoadResource<Mesh>("cow_mesh", "cow.obj");  
+```
+
+*...then load our entities (sharing the resource handle)*
+```cpp     
+auto cow = registry->create("cow");
+cow.attach<Transform>();
+cow.attach<MeshComponent>(cow_mesh.Get());
+
+auto bull = registry->create("bull");
+bull.attach<Transform>(glm::mat4{
+		{1, 0, 0, 0}
+	,   {0, 1, 0, 0}
+	,   {0, 0, 1, 0}
+	,   {-10, 0, -10, 1}
+});
+bull.attach<MeshComponent>(cow_mesh.Get());
+```
+
+*After loading models in, the registry batch updates by **component**, not by **entity***
+```cpp
+void update(){
+	registry->update<Transform>();
+}
+```
+#### Transform Decoupling
+In the update loop, if model matrices are updated, then they will recalculated and fed to the shader through a push constant. Push constants in Vulkan are only guaranteed to allow `128 bytes`, so a `64 byte` matrix is perfectly good to pass for every model. They tend to be faster than descriptors, and the byte limit resets after the draw is complete. If a matrix does need an update, it will update like so:
+
+given: 
+$rotations=$  $\alpha$, $\beta$, $\gamma$  $translations=$ $x$, $y$, $z$  $scaling=$ $a$, $b$, $c$  $matrix=T$ 
+
+with rotation matrices using radians
+$$
+M_t(t_x,t_y,t_z) = \begin{bmatrix} 1 & 0 & 0 & t_x \\ 0 & 1 & 0 & t_y \\ 0 & 0 & 1 & t_z \\ 0 & 0 & 0 & 1 \end{bmatrix}
+\hspace{1cm}
+M_s(s_x,s_y,s_z) = \begin{bmatrix} s_x & 0 & 0 & 0 \\ 0 & s_y & 0 & 0 \\ 0 & 0 & s_z & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}
+$$
+$$
+R_x(\theta)=
+\begin{bmatrix}
+1 & 0 & 0\\
+0 & \cos\theta & -\sin\theta\\
+0 & \sin\theta & \cos\theta
+\end{bmatrix}
+\hspace{1cm}
+R_y(\theta)=
+\begin{bmatrix}
+\cos\theta & 0 & \sin\theta\\
+0 & 1 & 0\\
+-\sin\theta & 0 & \cos\theta
+\end{bmatrix}
+\hspace{1cm}
+R_z(\theta)=
+\begin{bmatrix}
+\cos\theta & -\sin\theta & 0\\
+\sin\theta & \cos\theta & 0\\
+0 & 0 & 1
+\end{bmatrix}
+$$
+we then get the classical interpretation, which will change depending on column vs row major order, and the initial rotation step being dependant on rotation order $x,y,z$ vs $z,y,x$ and so on.
+$$
+T = 
+\begin{bmatrix} 1 & 0 & 0 & t_x \\ 0 & 1 & 0 & t_y \\ 0 & 0 & 1 & t_z \\ 0 & 0 & 0 & 1 \end{bmatrix}
+\begin{bmatrix} s_x & 0 & 0 & 0 \\ 0 & s_y & 0 & 0 \\ 0 & 0 & s_z & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}
+\begin{bmatrix}
+c_\gamma c_\beta &
+c_\gamma s_\beta s_\alpha-s_\gamma c_\alpha &
+c_\gamma s_\beta c_\alpha+s_\gamma s_\alpha & 0\\
+s_\gamma c_\beta &
+s_\gamma s_\beta s_\alpha+c_\gamma c_\alpha &
+s_\gamma s_\beta c_\alpha-c_\gamma s_\alpha & 0\\
+-s_\beta &
+c_\beta s_\alpha &
+c_\beta c_\alpha & 0\\
+0&0&0&1
+\end{bmatrix}
+$$
+GLM makes this very fast but it still takes a while when entities get into the thousands, which is why the engine relies on the ECS for better optimized access and computation, and why we only update the matrices which have changed this frame.
+
+The  will return an identity if the registry finds the entity has no component, this way, entities are all implicitly valid to be rendered, even without a transform. Invalid transforms must be specified.
 
 ## Eyeballs
 <a id="progress.eyeballs"></a>Implementing cameras from scratch took a lot more time than I thought it would. In the end I followed a lot of the written advice on cameras from Learn OpenGL, linked below
@@ -114,10 +218,8 @@ front = [cos(\alpha) cos(\beta)], [sin(\alpha)], [cos(\alpha) sin(\beta)]
 $$
 This gives us the front pointing vector, which we can use along side the constant $up$ vector to derive our cross product, the $right$ / $left$ vector. Everything else is fairly straight forward, using my own wrapper over the platform context, camera updates trigger via direct input callbacks. My Implementation for input appears non-standard so this will likely need to change down the road, though it works at present. 
 
-# So How Did I Do?
-
 # Handy Resources 
 - \[1] - [Vulkan Doc Tutorials](https://docs.vulkan.org/tutorial/latest/00_Introduction.html)
 - \[2] - [Vulkan Engine Resource Management](https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Engine_Architecture/04_resource_management.html#_texture_resource_implementation)
 - \[3] - [LearnOpenGL Cameras](https://learnopengl.com/Getting-started/Camera)
-- 
+- \[4] - [Vulkan Simple Engine](https://github.com/KhronosGroup/Vulkan-Tutorial/blob/main/attachments/simple_engine)
